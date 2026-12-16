@@ -28,23 +28,23 @@ public protocol NetworkRequest {
     associatedtype NetworkFailure: Fotios.NetworkFailure
     
     func makeURLRequest(in context: NetworkContext) -> URLRequest
-    func prepareRequest(_ request: inout AnyNetworkRequest)
+    func prepareRequest(_ request: inout RawNetworkRequest)
 
 }
 
 extension NetworkRequest {
     
     public func makeURLRequest(in context: NetworkContext) -> URLRequest {
-        var request = AnyNetworkRequest(context: context)
+        var request = RawNetworkRequest(context: context)
         prepareRequest(&request)
         return request.makeURLRequest()
     }
 
 }
 
-// MARK: - AnyNetworkRequest
+// MARK: - RawNetworkRequest
 
-public struct AnyNetworkRequest {
+public struct RawNetworkRequest {
     
     public enum Method: String {
         case get = "GET"
@@ -62,7 +62,8 @@ public struct AnyNetworkRequest {
     public var overrideHeaderFields: [String: String]?
     public var headerFields: [String: String] = [:]
     public var body: Data?
-    
+    public var timeoutInterval: TimeInterval?
+
     public init(context: NetworkContext) {
         self.context = context
     }
@@ -81,7 +82,11 @@ public struct AnyNetworkRequest {
             headerFields.merge(self.headerFields, uniquingKeysWith: { $1 })
             urlRequest.allHTTPHeaderFields = headerFields
         }
-        
+
+        if let timeoutInterval = timeoutInterval {
+            urlRequest.timeoutInterval = timeoutInterval
+        }
+
         return urlRequest
     }
     
