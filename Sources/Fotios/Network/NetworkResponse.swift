@@ -22,13 +22,19 @@
 
 import Foundation
 
+// MARK: - NetworkSuccess
+
 public protocol NetworkSuccess {
     init(networkBody: Data) throws
 }
 
+// MARK: - NetworkFailure
+
 public protocol NetworkFailure: Swift.Error {
     init(networkBody: Data, statusCode: Int) throws
 }
+
+// MARK: - EmptyNetworkSuccess
 
 public struct EmptyNetworkSuccess: NetworkSuccess {
     

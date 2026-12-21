@@ -53,14 +53,14 @@ extension Array {
 
     public subscript(safe index: Int?) -> Element? {
         get {
-            if let index, (0..<count).contains(index) {
+            if let index = index, (0..<count).contains(index) {
                 return self[index]
             } else {
                 return nil
             }
         }
         set(newValue) {
-            if let newValue, let index, (0..<count).contains(index) {
+            if let newValue = newValue, let index = index, (0..<count).contains(index) {
                 self[index] = newValue
             }
         }

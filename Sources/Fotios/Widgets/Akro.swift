@@ -153,17 +153,13 @@ public struct Akro {
         
         var constraints: [NSLayoutConstraint] = []
         var layoutAttributes = akro.layoutAttributes
-        var target = target
         
         if layoutAttributes.isEmpty {
             layoutAttributes.append(contentsOf: [.top, .bottom, .leading, .trailing])
         }
         
         for layoutAttribute in layoutAttributes {
-            if target == nil, canUseSuperviewAsDefaultView(layoutAttribute) {
-                target = akro.rootView.superview
-            }
-            
+            let target = target ?? (canUseSuperviewAsDefaultView(layoutAttribute) ? akro.rootView.superview : nil)
             let targetAttribute = attribute ?? layoutAttribute
 
             let edgeMultiplier = makeEdgeMultiplier(for: layoutAttribute)
@@ -181,10 +177,10 @@ public struct Akro {
             )
             
             constraint.priority = priority
-            constraint.isActive = true
-            
             constraints.append(constraint)
         }
+        
+        NSLayoutConstraint.activate(constraints)
         
         return constraints
     }

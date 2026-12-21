@@ -31,7 +31,7 @@ public struct JSON: CustomStringConvertible {
     }
     
     public var bool: Bool? {
-        return raw as? Bool
+        return number?.boolValue
     }
     
     public var boolValue: Bool {
@@ -39,7 +39,7 @@ public struct JSON: CustomStringConvertible {
     }
     
     public var int: Int? {
-        return raw as? Int
+        return number?.intValue
     }
     
     public var intValue: Int {
@@ -47,7 +47,7 @@ public struct JSON: CustomStringConvertible {
     }
     
     public var float: Float? {
-        return raw as? Float
+        return number?.floatValue
     }
     
     public var floatValue: Float {
@@ -55,7 +55,7 @@ public struct JSON: CustomStringConvertible {
     }
     
     public var double: Double? {
-        return raw as? Double
+        return number?.doubleValue
     }
     
     public var doubleValue: Double {
@@ -107,8 +107,8 @@ public struct JSON: CustomStringConvertible {
     }
 
     public func toData() -> Data? {
-        if let raw = raw, JSONSerialization.isValidJSONObject(raw) {
-            return try? JSONSerialization.data(withJSONObject: raw)
+        if let raw = raw, JSONSerialization.isValidJSONObject([raw]) {
+            return try? JSONSerialization.data(withJSONObject: raw, options: .fragmentsAllowed)
         } else {
             return nil
         }
@@ -132,32 +132,49 @@ public struct JSON: CustomStringConvertible {
         }
     }
 
-    public init(_ raw: Any? = nil) {
-        if let data = raw as? Data, let jsonObject = try? JSONSerialization.jsonObject(with: data) {
-            self.raw = jsonObject
-        } else {
-            self.raw = raw
-        }
+    public init() {
+        self.raw = nil
+    }
+
+    /// - Important: Wraps a value without parsing. Use ``fromData(_:)`` to initialize JSON from bytes.
+    public init(_ raw: Any?) {
+        self.raw = raw
+    }
+
+    @available(*, deprecated, renamed: "fromData(_:)")
+    public init(_ data: Data?) {
+        self = .fromData(data)
     }
 
     public subscript(_ key: String) -> JSON {
         get {
-            let json = JSON(dictionary?[key])
-            return json
+            if let raw = raw, type(of: raw) is NSDictionary.Type {
+                return JSON((raw as! NSDictionary).object(forKey: key))
+            } else if let raw = raw as? [String: Any] {
+                return JSON(raw[key])
+            } else {
+                return JSON()
+            }
         }
         set {
             var modified = dictionaryValue
+            // Release the stored dictionary so `modified` is uniquely referenced and mutated in place.
+            raw = nil
             modified[key] = newValue.raw
             raw = modified
         }
     }
 
     public static func fromData(_ data: Data?) -> JSON {
-        return JSON(data)
+        if let data = data, let value = try? JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) {
+            return JSON(value)
+        } else {
+            return JSON()
+        }
     }
 
     public static func fromString(_ string: String?, encoding: String.Encoding = .utf8) -> JSON {
-        return JSON(string?.data(using: encoding))
+        return .fromData(string?.data(using: encoding))
     }
 
 }

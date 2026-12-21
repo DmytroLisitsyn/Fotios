@@ -29,7 +29,10 @@ public protocol JSONNetworkSuccess: NetworkSuccess {
 extension JSONNetworkSuccess {
     
     public init(networkBody: Data) throws {
-        let json = JSON(networkBody)
+        var json = JSON()
+        if !networkBody.isEmpty {
+            json.raw = try JSONSerialization.jsonObject(with: networkBody, options: .fragmentsAllowed)
+        }
         try self.init(json: json)
     }
     

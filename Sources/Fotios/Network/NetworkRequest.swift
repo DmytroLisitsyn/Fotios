@@ -23,37 +23,22 @@
 import Foundation
 
 public protocol NetworkRequest {
-    
     associatedtype NetworkSuccess: Fotios.NetworkSuccess
     associatedtype NetworkFailure: Fotios.NetworkFailure
-    
-    func makeURLRequest(in context: NetworkContext) -> URLRequest
-    func prepareRequest(_ request: inout RawNetworkRequest)
-
+    func prepareRequest(_ request: inout NetworkRequestComponents, in context: NetworkContext)
 }
 
-extension NetworkRequest {
-    
-    public func makeURLRequest(in context: NetworkContext) -> URLRequest {
-        var request = RawNetworkRequest(context: context)
-        prepareRequest(&request)
-        return request.makeURLRequest()
-    }
+// MARK: - NetworkRequestComponents
 
-}
+public struct NetworkRequestComponents {
 
-// MARK: - RawNetworkRequest
-
-public struct RawNetworkRequest {
-    
     public enum Method: String {
         case get = "GET"
         case put = "PUT"
         case post = "POST"
+        case patch = "PATCH"
         case delete = "DELETE"
     }
-    
-    public let context: NetworkContext
 
     public var method: Method = .get
     public var overrideURL: URL?
@@ -64,11 +49,11 @@ public struct RawNetworkRequest {
     public var body: Data?
     public var timeoutInterval: TimeInterval?
 
-    public init(context: NetworkContext) {
-        self.context = context
+    public init() {
+
     }
     
-    public func makeURLRequest() -> URLRequest {
+    public func makeURLRequest(in context: NetworkContext) -> URLRequest {
         let url = overrideURL ?? context.url(path: urlPath, query: urlQuery)
 
         var urlRequest = URLRequest(url: url)
@@ -78,7 +63,7 @@ public struct RawNetworkRequest {
         if let overrideHeaderFields = overrideHeaderFields {
             urlRequest.allHTTPHeaderFields = overrideHeaderFields
         } else {
-            var headerFields = context.headerFields(networkBody: body)
+            var headerFields = context.headerFields(requestBody: body)
             headerFields.merge(self.headerFields, uniquingKeysWith: { $1 })
             urlRequest.allHTTPHeaderFields = headerFields
         }

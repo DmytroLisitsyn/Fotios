@@ -24,7 +24,7 @@ import Foundation
 
 public protocol NetworkContext {
     var url: URL { get }
-    func headerFields(networkBody: Data?) -> [String: String]
+    func headerFields(requestBody: Data?) -> [String: String]
 }
 
 extension NetworkContext {
@@ -34,12 +34,8 @@ extension NetworkContext {
         components.path += path
         
         if !query.isEmpty {
-            components.queryItems = components.queryItems ?? []
-            
-            for (name, value) in query {
-                let item = URLQueryItem(name: name, value: value)
-                components.queryItems?.append(item)
-            }
+            let queryItems = query.map({ URLQueryItem(name: $0.name, value: $0.value) })
+            components.queryItems = (components.queryItems ?? []) + queryItems
         }
         
         return components.url!

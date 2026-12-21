@@ -76,8 +76,7 @@ public final class Serafim {
 
     public init(window: UIWindow? = nil) {
         self.window = window
-
-        didSetRoot(root)
+        self.root = window?.rootViewController
     }
 
     public init(root: UIViewController?) {

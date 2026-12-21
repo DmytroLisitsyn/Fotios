@@ -24,8 +24,8 @@ import Foundation
 
 public final class Network {
     
-    @Published public var context: NetworkContext
-    @Published public var session: NetworkSession
+    public var context: NetworkContext
+    public var session: NetworkSession
 
     public var recoverer: NetworkRecovery?
 
@@ -36,8 +36,8 @@ public final class Network {
     
     @discardableResult
     public func send<T: NetworkRequest>(_ request: T, shouldTryToRecover: Bool = true) async throws -> T.NetworkSuccess {
-        guard let recoverer else {
-            let success = try await session.send(request, in: context)
+        guard let recoverer = recoverer else {
+            let success = try await session.data(for: request, in: context)
             return success
         }
 
@@ -50,7 +50,7 @@ public final class Network {
 
         do {
             try await recoverer.network(self, willSendRequestIn: recoveryContext)
-            let success = try await session.send(request, in: context)
+            let success = try await session.data(for: request, in: context)
             try await recoverer.network(self, didSendRequestWithSuccess: success, in: recoveryContext)
             return success
         } catch {

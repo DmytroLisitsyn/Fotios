@@ -23,23 +23,26 @@
 import Foundation
 
 public protocol NetworkSession {
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
-    func send<T: NetworkRequest>(_ request: T, in context: NetworkContext) async throws -> T.NetworkSuccess
+    func data(for request: URLRequest) async throws -> (Data, URLResponse)
+    func data<T: NetworkRequest>(for request: T, in context: NetworkContext) async throws -> T.NetworkSuccess
 }
 
 extension NetworkSession {
 
-    public func send<T: NetworkRequest>(_ request: T, in context: NetworkContext) async throws -> T.NetworkSuccess {
-        let urlRequest = request.makeURLRequest(in: context)
-        let (data, response) = try await send(urlRequest)
+    public func data<T: NetworkRequest>(for request: T, in context: NetworkContext) async throws -> T.NetworkSuccess {
+        var components = NetworkRequestComponents()
+        request.prepareRequest(&components, in: context)
 
-        guard response.statusCode < 400 else {
+        let urlRequest = components.makeURLRequest(in: context)
+        let (data, response) = try await data(for: urlRequest)
+
+        if let response = response as? HTTPURLResponse, response.statusCode >= 400 {
             let error = try T.NetworkFailure(networkBody: data, statusCode: response.statusCode)
             throw error as Error
+        } else {
+            let success = try T.NetworkSuccess(networkBody: data)
+            return success
         }
-
-        let success = try T.NetworkSuccess(networkBody: data)
-        return success
     }
 
 }
@@ -47,11 +50,5 @@ extension NetworkSession {
 // - MARK: URLSession
 
 extension URLSession: NetworkSession {
-    
-    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await data(for: request)
-        let urlResponse = (response as? HTTPURLResponse) ?? HTTPURLResponse()
-        return (data, urlResponse)
-    }
     
 }
